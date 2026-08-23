@@ -1,0 +1,3911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>PIXELFX — Real-Time Effects</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+:root{
+    --bg:#0c0c0c;
+    --panel:#141414;
+    --panel2:#191919;
+    --border:#292929;
+    --text:#f4f4f0;
+    --muted:#858585;
+    --accent:#ffffff;
+}
+
+body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter,Arial,sans-serif;
+    height:100vh;
+    overflow:hidden;
+}
+
+/* =========================
+   APP
+========================= */
+
+.app{
+    height:100vh;
+    display:grid;
+    grid-template-rows:64px 1fr;
+}
+
+/* =========================
+   TOP BAR
+========================= */
+
+.topbar{
+    height:64px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 22px;
+    background:#101010;
+    z-index:20;
+}
+
+.logo{
+    font-family:"DM Mono",monospace;
+    font-size:18px;
+    letter-spacing:-1px;
+}
+
+.logo span{
+    color:#777;
+}
+
+.top-center{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    color:#777;
+    font-family:"DM Mono";
+    font-size:11px;
+    letter-spacing:1px;
+}
+
+.top-actions{
+    display:flex;
+    gap:8px;
+}
+
+.top-btn{
+    background:#191919;
+    border:1px solid #303030;
+    color:white;
+    padding:9px 14px;
+    cursor:pointer;
+    font-size:12px;
+}
+
+.top-btn:hover{
+    background:#252525;
+}
+
+.export-btn{
+    background:#fff;
+    color:#000;
+    border-color:white;
+}
+
+/* =========================
+   MAIN
+========================= */
+
+.workspace{
+    min-height:0;
+    display:grid;
+    grid-template-columns:230px 1fr 310px;
+}
+
+/* =========================
+   LEFT PANEL
+========================= */
+
+.left-panel{
+    border-right:1px solid var(--border);
+    background:#111;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+}
+
+.panel-title{
+    height:50px;
+    display:flex;
+    align-items:center;
+    padding:0 18px;
+    border-bottom:1px solid var(--border);
+    font-family:"DM Mono";
+    font-size:11px;
+    color:#777;
+    letter-spacing:1px;
+}
+
+.upload-box{
+    margin:15px;
+    border:1px dashed #444;
+    min-height:110px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.upload-box:hover{
+    border-color:#aaa;
+    background:#171717;
+}
+
+.upload-icon{
+    font-size:25px;
+    margin-bottom:10px;
+}
+
+.upload-box span{
+    font-size:11px;
+    color:#777;
+}
+
+#fileInput{
+    display:none;
+}
+
+/* effects list */
+
+.effects-list{
+    overflow-y:auto;
+    padding:8px 0 30px;
+}
+
+.effect-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:11px 18px;
+    cursor:pointer;
+    border-left:2px solid transparent;
+    font-size:12px;
+    transition:.15s;
+}
+
+.effect-row:hover{
+    background:#181818;
+}
+
+.effect-row.selected{
+    background:#1d1d1d;
+    border-left-color:white;
+}
+
+.effect-name{
+    display:flex;
+    align-items:center;
+    gap:9px;
+}
+
+.effect-dot{
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:#555;
+}
+
+.effect-row.selected .effect-dot{
+    background:white;
+}
+
+.effect-number{
+    color:#555;
+    font-family:"DM Mono";
+    font-size:9px;
+}
+
+/* =========================
+   CENTER
+========================= */
+
+.center{
+    min-width:0;
+    min-height:0;
+    background:#080808;
+    display:flex;
+    flex-direction:column;
+}
+
+.canvas-area{
+    flex:1;
+    min-height:0;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+
+    background-image:
+        linear-gradient(45deg,#111 25%,transparent 25%),
+        linear-gradient(-45deg,#111 25%,transparent 25%),
+        linear-gradient(45deg,transparent 75%,#111 75%),
+        linear-gradient(-45deg,transparent 75%,#111 75%);
+
+    background-size:24px 24px;
+    background-position:0 0,0 12px,12px -12px,-12px 0;
+}
+
+#canvas{
+    max-width:94%;
+    max-height:88%;
+    object-fit:contain;
+    box-shadow:0 15px 70px rgba(0,0,0,.65);
+}
+
+.empty-state{
+    position:absolute;
+    text-align:center;
+    color:#555;
+    pointer-events:none;
+}
+
+.empty-state .big{
+    font-size:65px;
+    font-weight:600;
+    letter-spacing:-6px;
+    color:#272727;
+}
+
+.empty-state p{
+    margin-top:12px;
+    font-family:"DM Mono";
+    font-size:10px;
+    letter-spacing:1px;
+}
+
+.media-info{
+    position:absolute;
+    bottom:14px;
+    left:18px;
+    background:rgba(0,0,0,.7);
+    padding:7px 10px;
+    font-family:"DM Mono";
+    font-size:9px;
+    color:#888;
+}
+
+.zoom-controls{
+    position:absolute;
+    right:15px;
+    bottom:14px;
+    display:flex;
+    gap:4px;
+}
+
+.zoom-btn{
+    width:30px;
+    height:30px;
+    background:#111;
+    border:1px solid #333;
+    color:white;
+    cursor:pointer;
+}
+
+/* video */
+
+#video{
+    display:none;
+}
+
+/* =========================
+   TIMELINE
+========================= */
+
+.timeline{
+    height:70px;
+    border-top:1px solid var(--border);
+    background:#101010;
+    display:flex;
+    align-items:center;
+    padding:0 18px;
+    gap:15px;
+}
+
+.timeline-btn{
+    width:34px;
+    height:34px;
+    border:1px solid #333;
+    background:#191919;
+    color:white;
+    cursor:pointer;
+}
+
+.timeline-track{
+    flex:1;
+    height:4px;
+    background:#292929;
+    position:relative;
+}
+
+.timeline-progress{
+    position:absolute;
+    left:0;
+    top:0;
+    height:100%;
+    width:0%;
+    background:white;
+}
+
+.timeline-time{
+    font-family:"DM Mono";
+    font-size:10px;
+    color:#777;
+}
+
+/* =========================
+   RIGHT PANEL
+========================= */
+
+.right-panel{
+    border-left:1px solid var(--border);
+    background:#111;
+    overflow-y:auto;
+}
+
+.controls-header{
+    height:50px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 18px;
+}
+
+.controls-header span{
+    font-family:"DM Mono";
+    font-size:10px;
+    color:#777;
+}
+
+.clear-btn{
+    border:0;
+    background:none;
+    color:#777;
+    font-size:10px;
+    cursor:pointer;
+}
+
+.clear-btn:hover{
+    color:white;
+}
+
+/* active effects */
+
+.active-effects{
+    padding:12px;
+}
+
+.active-card{
+    border:1px solid #333;
+    background:#171717;
+    margin-bottom:8px;
+}
+
+.active-card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 12px;
+    border-bottom:1px solid #292929;
+}
+
+.active-card-title{
+    font-size:12px;
+}
+
+.remove-effect{
+    color:#777;
+    cursor:pointer;
+    background:none;
+    border:0;
+}
+
+.remove-effect:hover{
+    color:white;
+}
+
+.control{
+    padding:10px 12px;
+}
+
+.control label{
+    display:flex;
+    justify-content:space-between;
+    font-family:"DM Mono";
+    font-size:9px;
+    color:#777;
+    margin-bottom:8px;
+}
+
+.control-value{
+    color:#aaa;
+}
+
+input[type="range"]{
+    width:100%;
+    accent-color:white;
+    cursor:pointer;
+}
+
+input[type="color"]{
+    width:100%;
+    height:32px;
+    border:1px solid #333;
+    background:#111;
+    cursor:pointer;
+}
+
+/* =========================
+   PRESETS
+========================= */
+
+.presets{
+    border-top:1px solid var(--border);
+    padding:15px;
+}
+
+.preset-title{
+    font-family:"DM Mono";
+    font-size:10px;
+    color:#777;
+    margin-bottom:12px;
+}
+
+.preset-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+}
+
+.preset{
+    padding:12px 7px;
+    background:#181818;
+    border:1px solid #292929;
+    color:#bbb;
+    font-size:10px;
+    cursor:pointer;
+}
+
+.preset:hover{
+    color:white;
+    border-color:#555;
+}
+
+/* =========================
+   MODAL
+========================= */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.8);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:min(500px,90vw);
+    background:#151515;
+    border:1px solid #333;
+    padding:25px;
+}
+
+.modal-box h2{
+    font-size:22px;
+    margin-bottom:8px;
+}
+
+.modal-box p{
+    color:#777;
+    font-size:12px;
+    line-height:1.6;
+}
+
+.export-options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-top:20px;
+}
+
+.export-option{
+    padding:18px;
+    background:#1d1d1d;
+    border:1px solid #333;
+    color:white;
+    cursor:pointer;
+    text-align:left;
+}
+
+.export-option:hover{
+    border-color:#777;
+}
+
+.export-option strong{
+    display:block;
+    margin-bottom:5px;
+}
+
+.export-option span{
+    color:#777;
+    font-size:10px;
+}
+
+.close-modal{
+    margin-top:15px;
+    width:100%;
+    padding:11px;
+    background:#222;
+    border:1px solid #333;
+    color:#aaa;
+    cursor:pointer;
+}
+
+/* =========================
+   SCROLLBAR
+========================= */
+
+::-webkit-scrollbar{
+    width:5px;
+}
+
+::-webkit-scrollbar-track{
+    background:#101010;
+}
+
+::-webkit-scrollbar-thumb{
+    background:#333;
+}
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:900px){
+
+    body{
+        overflow:auto;
+    }
+
+    .app{
+        height:auto;
+        min-height:100vh;
+    }
+
+    .workspace{
+        grid-template-columns:1fr;
+        grid-template-rows:auto minmax(450px,65vh) auto;
+    }
+
+    .left-panel{
+        border-right:0;
+        border-bottom:1px solid var(--border);
+        max-height:260px;
+    }
+
+    .effects-list{
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+    }
+
+    .effect-row{
+        padding:9px 10px;
+    }
+
+    .right-panel{
+        border-left:0;
+        border-top:1px solid var(--border);
+    }
+
+    .top-center{
+        display:none;
+    }
+
+    .topbar{
+        padding:0 12px;
+    }
+
+    .top-btn{
+        padding:8px;
+    }
+
+    #canvas{
+        max-width:92%;
+    }
+}
+
+@media(max-width:550px){
+
+    .effects-list{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .logo{
+        font-size:15px;
+    }
+
+    .export-btn{
+        font-size:10px;
+    }
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- =====================================================
+     TOP BAR
+====================================================== -->
+
+<header class="topbar">
+
+    <div class="logo">
+        PIXELFX<span>®</span>
+    </div>
+
+    <div class="top-center">
+        REAL-TIME VISUAL EFFECTS
+    </div>
+
+    <div class="top-actions">
+
+        <button class="top-btn" id="resetBtn">
+            Reset
+        </button>
+
+        <button class="top-btn" id="fullscreenBtn">
+            Fullscreen
+        </button>
+
+        <button class="top-btn export-btn" id="exportBtn">
+            Export →
+        </button>
+
+    </div>
+
+</header>
+
+
+<!-- =====================================================
+     WORKSPACE
+====================================================== -->
+
+<div class="workspace">
+
+
+<!-- =====================================================
+     LEFT EFFECTS
+====================================================== -->
+
+<aside class="left-panel">
+
+    <div class="panel-title">
+        EFFECT LIBRARY
+    </div>
+
+    <label class="upload-box" for="fileInput">
+
+        <div class="upload-icon">＋</div>
+
+        <strong>Drop media</strong>
+
+        <span>IMAGE OR VIDEO</span>
+
+    </label>
+
+    <input
+        type="file"
+        id="fileInput"
+        accept="image/*,video/*"
+    >
+
+
+    <div class="effects-list" id="effectsList"></div>
+
+</aside>
+
+
+<!-- =====================================================
+     CENTER CANVAS
+====================================================== -->
+
+<main class="center">
+
+    <div class="canvas-area" id="canvasArea">
+
+        <div class="empty-state" id="emptyState">
+
+            <div class="big">FX</div>
+
+            <p>
+                UPLOAD AN IMAGE OR VIDEO TO BEGIN
+            </p>
+
+        </div>
+
+        <canvas id="canvas"></canvas>
+
+        <video
+            id="video"
+            playsinline
+            muted
+            loop
+        ></video>
+
+        <div class="media-info" id="mediaInfo">
+            NO MEDIA
+        </div>
+
+        <div class="zoom-controls">
+
+            <button class="zoom-btn" id="zoomOut">
+                −
+            </button>
+
+            <button class="zoom-btn" id="zoomReset">
+                1×
+            </button>
+
+            <button class="zoom-btn" id="zoomIn">
+                +
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- VIDEO TIMELINE -->
+
+    <div class="timeline">
+
+        <button class="timeline-btn" id="playBtn">
+            ▶
+        </button>
+
+        <div class="timeline-track">
+
+            <div
+                class="timeline-progress"
+                id="timelineProgress"
+            ></div>
+
+        </div>
+
+        <div class="timeline-time" id="timelineTime">
+            00:00 / 00:00
+        </div>
+
+    </div>
+
+</main>
+
+
+<!-- =====================================================
+     RIGHT CONTROLS
+====================================================== -->
+
+<aside class="right-panel">
+
+    <div class="controls-header">
+
+        <span>
+            EFFECT STACK
+        </span>
+
+        <button
+            class="clear-btn"
+            id="clearEffects"
+        >
+            CLEAR ALL
+        </button>
+
+    </div>
+
+
+    <div
+        class="active-effects"
+        id="activeEffects"
+    >
+
+        <div
+            style="
+            color:#555;
+            font-size:11px;
+            padding:20px 5px;
+            text-align:center;
+            "
+            id="noEffects"
+        >
+            Click an effect to add it
+        </div>
+
+    </div>
+
+
+    <div class="presets">
+
+        <div class="preset-title">
+            QUICK PRESETS
+        </div>
+
+        <div class="preset-grid">
+
+            <button
+                class="preset"
+                data-preset="film"
+            >
+                FILM
+            </button>
+
+            <button
+                class="preset"
+                data-preset="vhs"
+            >
+                VHS
+            </button>
+
+            <button
+                class="preset"
+                data-preset="mono"
+            >
+                MONO
+            </button>
+
+            <button
+                class="preset"
+                data-preset="glitch"
+            >
+                GLITCH
+            </button>
+
+            <button
+                class="preset"
+                data-preset="retro"
+            >
+                RETRO
+            </button>
+
+            <button
+                class="preset"
+                data-preset="dream"
+            >
+                DREAM
+            </button>
+
+        </div>
+
+    </div>
+
+</aside>
+
+</div>
+</div>
+
+
+<!-- =====================================================
+     EXPORT MODAL
+====================================================== -->
+
+<div class="modal" id="exportModal">
+
+    <div class="modal-box">
+
+        <h2>Export creation</h2>
+
+        <p>
+            Your media is processed locally in this browser.
+            Choose an export format below.
+        </p>
+
+        <div class="export-options">
+
+            <button
+                class="export-option"
+                id="exportPNG"
+            >
+                <strong>PNG Image</strong>
+                <span>Download current frame</span>
+            </button>
+
+            <button
+                class="export-option"
+                id="exportVideo"
+            >
+                <strong>WebM Video</strong>
+                <span>Record the canvas in real time</span>
+            </button>
+
+        </div>
+
+        <button
+            class="close-modal"
+            id="closeModal"
+        >
+            Cancel
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   PIXELFX ENGINE
+========================================================= */
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", {
+    willReadFrequently:true
+});
+
+const video = document.getElementById("video");
+
+const fileInput = document.getElementById("fileInput");
+
+const emptyState = document.getElementById("emptyState");
+
+const effectsList =
+    document.getElementById("effectsList");
+
+const activeEffects =
+    document.getElementById("activeEffects");
+
+const noEffects =
+    document.getElementById("noEffects");
+
+const mediaInfo =
+    document.getElementById("mediaInfo");
+
+const timelineProgress =
+    document.getElementById("timelineProgress");
+
+const timelineTime =
+    document.getElementById("timelineTime");
+
+let mediaType = null;
+let image = new Image();
+
+let mediaURL = null;
+
+let currentZoom = 1;
+
+let effects = [];
+
+let animationFrame = null;
+
+let sourceReady = false;
+
+
+/* =========================================================
+   EFFECT DEFINITIONS
+========================================================= */
+
+const EFFECTS = [
+
+    {
+        id:"bw",
+        name:"Black & White",
+        controls:[
+            ["amount",100,0,100,1]
+        ]
+    },
+
+    {
+        id:"sepia",
+        name:"Sepia",
+        controls:[
+            ["amount",80,0,100,1]
+        ]
+    },
+
+    {
+        id:"invert",
+        name:"Invert",
+        controls:[
+            ["amount",100,0,100,1]
+        ]
+    },
+
+    {
+        id:"grayscale",
+        name:"Grayscale",
+        controls:[
+            ["amount",100,0,100,1]
+        ]
+    },
+
+    {
+        id:"brightness",
+        name:"Brightness",
+        controls:[
+            ["amount",100,0,200,1]
+        ]
+    },
+
+    {
+        id:"contrast",
+        name:"Contrast",
+        controls:[
+            ["amount",100,0,200,1]
+        ]
+    },
+
+    {
+        id:"saturation",
+        name:"Saturation",
+        controls:[
+            ["amount",100,0,200,1]
+        ]
+    },
+
+    {
+        id:"hue",
+        name:"Hue Shift",
+        controls:[
+            ["amount",0,-180,180,1]
+        ]
+    },
+
+    {
+        id:"exposure",
+        name:"Exposure",
+        controls:[
+            ["amount",0,-100,100,1]
+        ]
+    },
+
+    {
+        id:"grain",
+        name:"Film Grain",
+        controls:[
+            ["amount",30,0,100,1]
+        ]
+    },
+
+    {
+        id:"noise",
+        name:"Noise",
+        controls:[
+            ["amount",20,0,100,1]
+        ]
+    },
+
+    {
+        id:"vignette",
+        name:"Vignette",
+        controls:[
+            ["amount",45,0,100,1]
+        ]
+    },
+
+    {
+        id:"pixelate",
+        name:"Pixelate",
+        controls:[
+            ["amount",8,2,40,1]
+        ]
+    },
+
+    {
+        id:"threshold",
+        name:"Threshold",
+        controls:[
+            ["amount",128,0,255,1]
+        ]
+    },
+
+    {
+        id:"posterize",
+        name:"Posterize",
+        controls:[
+            ["amount",6,2,16,1]
+        ]
+    },
+
+    {
+        id:"duotone",
+        name:"Duotone",
+        controls:[
+            ["amount",80,0,100,1],
+            ["color1","#111111"],
+            ["color2","#ff0055"]
+        ]
+    },
+
+    {
+        id:"rgb",
+        name:"RGB Shift",
+        controls:[
+            ["amount",5,0,30,1]
+        ]
+    },
+
+    {
+        id:"glitch",
+        name:"Glitch",
+        controls:[
+            ["amount",25,0,100,1]
+        ]
+    },
+
+    {
+        id:"vhs",
+        name:"VHS",
+        controls:[
+            ["amount",50,0,100,1]
+        ]
+    },
+
+    {
+        id:"crt",
+        name:"CRT",
+        controls:[
+            ["amount",60,0,100,1]
+        ]
+    },
+
+    {
+        id:"halftone",
+        name:"Halftone",
+        controls:[
+            ["amount",6,2,20,1]
+        ]
+    },
+
+    {
+        id:"emboss",
+        name:"Emboss",
+        controls:[
+            ["amount",50,0,100,1]
+        ]
+    },
+
+    {
+        id:"edges",
+        name:"Edge Detect",
+        controls:[
+            ["amount",70,0,100,1]
+        ]
+    },
+
+    {
+        id:"blur",
+        name:"Blur",
+        controls:[
+            ["amount",3,0,15,.5]
+        ]
+    },
+
+    {
+        id:"sharpen",
+        name:"Sharpen",
+        controls:[
+            ["amount",50,0,100,1]
+        ]
+    }
+
+];
+
+
+/* =========================================================
+   BUILD EFFECT LIST
+========================================================= */
+
+function buildEffectsList(){
+
+    effectsList.innerHTML = "";
+
+    EFFECTS.forEach((effect,index)=>{
+
+        const row =
+            document.createElement("div");
+
+        row.className = "effect-row";
+
+        row.dataset.id = effect.id;
+
+        row.innerHTML = `
+            <div class="effect-name">
+                <span class="effect-dot"></span>
+                ${effect.name}
+            </div>
+
+            <span class="effect-number">
+                ${String(index+1).padStart(2,"0")}
+            </span>
+        `;
+
+        row.onclick = () => {
+
+            addEffect(effect.id);
+
+            row.classList.add("selected");
+
+        };
+
+        effectsList.appendChild(row);
+
+    });
+
+}
+
+buildEffectsList();
+
+
+/* =========================================================
+   ADD EFFECT
+========================================================= */
+
+function addEffect(id){
+
+    const definition =
+        EFFECTS.find(e => e.id === id);
+
+    if(!definition) return;
+
+    const effect = {
+
+        id:id,
+
+        values:{}
+
+    };
+
+    definition.controls.forEach(c=>{
+
+        effect.values[c[0]] = c[1];
+
+    });
+
+    effects.push(effect);
+
+    renderControls();
+
+    render();
+
+}
+
+
+/* =========================================================
+   REMOVE EFFECT
+========================================================= */
+
+function removeEffect(index){
+
+    effects.splice(index,1);
+
+    renderControls();
+
+    render();
+
+    updateSelectedRows();
+
+}
+
+
+/* =========================================================
+   CLEAR EFFECTS
+========================================================= */
+
+document
+.getElementById("clearEffects")
+.addEventListener("click",()=>{
+
+    effects = [];
+
+    renderControls();
+
+    updateSelectedRows();
+
+    render();
+
+});
+
+
+/* =========================================================
+   UPDATE SELECTED EFFECT ROWS
+========================================================= */
+
+function updateSelectedRows(){
+
+    document
+    .querySelectorAll(".effect-row")
+    .forEach(row=>{
+
+        const active =
+            effects.some(
+                e => e.id === row.dataset.id
+            );
+
+        row.classList.toggle(
+            "selected",
+            active
+        );
+
+    });
+
+}
+
+
+/* =========================================================
+   RENDER CONTROLS
+========================================================= */
+
+function renderControls(){
+
+    activeEffects.innerHTML = "";
+
+    if(effects.length === 0){
+
+        activeEffects.appendChild(noEffects);
+
+        return;
+
+    }
+
+    effects.forEach((effect,index)=>{
+
+        const definition =
+            EFFECTS.find(
+                e => e.id === effect.id
+            );
+
+        const card =
+            document.createElement("div");
+
+        card.className = "active-card";
+
+        const header =
+            document.createElement("div");
+
+        header.className =
+            "active-card-header";
+
+        header.innerHTML = `
+            <div class="active-card-title">
+                ${definition.name}
+            </div>
+
+            <button
+                class="remove-effect"
+                data-index="${index}"
+            >
+                ×
+            </button>
+        `;
+
+        card.appendChild(header);
+
+
+        definition.controls.forEach(control=>{
+
+            const name = control[0];
+
+            const value = effect.values[name];
+
+            const wrapper =
+                document.createElement("div");
+
+            wrapper.className = "control";
+
+
+            if(name === "color1" ||
+               name === "color2"){
+
+                wrapper.innerHTML = `
+                    <label>
+                        ${name === "color1"
+                            ? "SHADOW"
+                            : "HIGHLIGHT"}
+                    </label>
+
+                    <input
+                        type="color"
+                        value="${value}"
+                    >
+                `;
+
+                const input =
+                    wrapper.querySelector("input");
+
+                input.addEventListener(
+                    "input",
+                    ()=>{
+                        effect.values[name] =
+                            input.value;
+
+                        render();
+                    }
+                );
+
+            }
+
+            else{
+
+                const min = control[2];
+
+                const max = control[3];
+
+                const step = control[4];
+
+                wrapper.innerHTML = `
+                    <label>
+                        ${name.toUpperCase()}
+
+                        <span class="control-value">
+                            ${value}
+                        </span>
+                    </label>
+
+                    <input
+                        type="range"
+                        min="${min}"
+                        max="${max}"
+                        step="${step}"
+                        value="${value}"
+                    >
+                `;
+
+                const input =
+                    wrapper.querySelector("input");
+
+                const valueLabel =
+                    wrapper.querySelector(
+                        ".control-value"
+                    );
+
+                input.addEventListener(
+                    "input",
+                    ()=>{
+
+                        effect.values[name] =
+                            Number(input.value);
+
+                        valueLabel.textContent =
+                            input.value;
+
+                        render();
+
+                    }
+                );
+
+            }
+
+            card.appendChild(wrapper);
+
+        });
+
+
+        activeEffects.appendChild(card);
+
+    });
+
+
+    document
+    .querySelectorAll(".remove-effect")
+    .forEach(btn=>{
+
+        btn.onclick = ()=>{
+
+            removeEffect(
+                Number(btn.dataset.index)
+            );
+
+        };
+
+    });
+
+}
+
+
+/* =========================================================
+   FILE UPLOAD
+========================================================= */
+
+fileInput.addEventListener(
+    "change",
+    e => {
+
+        const file =
+            e.target.files[0];
+
+        if(file){
+
+            loadFile(file);
+
+        }
+
+    }
+);
+
+
+/* drag/drop */
+
+const canvasArea =
+    document.getElementById("canvasArea");
+
+canvasArea.addEventListener(
+    "dragover",
+    e=>{
+        e.preventDefault();
+    }
+);
+
+canvasArea.addEventListener(
+    "drop",
+    e=>{
+
+        e.preventDefault();
+
+        const file =
+            e.dataTransfer.files[0];
+
+        if(file){
+
+            loadFile(file);
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   LOAD FILE
+========================================================= */
+
+function loadFile(file){
+
+    if(mediaURL){
+
+        URL.revokeObjectURL(mediaURL);
+
+    }
+
+    mediaURL =
+        URL.createObjectURL(file);
+
+    sourceReady = false;
+
+    const isVideo =
+        file.type.startsWith("video/");
+
+    if(isVideo){
+
+        mediaType = "video";
+
+        video.src = mediaURL;
+
+        video.style.display = "none";
+
+        video.onloadedmetadata = ()=>{
+
+            sourceReady = true;
+
+            emptyState.style.display =
+                "none";
+
+            mediaInfo.textContent =
+                `${file.name} • ${video.videoWidth}×${video.videoHeight}`;
+
+            canvas.width =
+                video.videoWidth;
+
+            canvas.height =
+                video.videoHeight;
+
+            video.currentTime = 0;
+
+            video.play();
+
+            renderLoop();
+
+        };
+
+    }
+
+    else{
+
+        mediaType = "image";
+
+        image.onload = ()=>{
+
+            sourceReady = true;
+
+            emptyState.style.display =
+                "none";
+
+            mediaInfo.textContent =
+                `${file.name} • ${image.naturalWidth}×${image.naturalHeight}`;
+
+            canvas.width =
+                image.naturalWidth;
+
+            canvas.height =
+                image.naturalHeight;
+
+            render();
+
+        };
+
+        image.src = mediaURL;
+
+    }
+
+}
+
+
+/* =========================================================
+   GET SOURCE
+========================================================= */
+
+function drawSource(){
+
+    if(!sourceReady) return;
+
+    if(mediaType === "image"){
+
+        ctx.drawImage(
+            image,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+    }
+
+    else if(mediaType === "video"){
+
+        ctx.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   MAIN RENDER
+========================================================= */
+
+function render(){
+
+    if(!sourceReady) return;
+
+    drawSource();
+
+    effects.forEach(effect=>{
+
+        applyEffect(
+            effect.id,
+            effect.values
+        );
+
+    });
+
+    applyZoom();
+
+}
+
+
+/* =========================================================
+   VIDEO LOOP
+========================================================= */
+
+function renderLoop(){
+
+    cancelAnimationFrame(
+        animationFrame
+    );
+
+    function loop(){
+
+        render();
+
+        updateTimeline();
+
+        animationFrame =
+            requestAnimationFrame(loop);
+
+    }
+
+    loop();
+
+}
+
+
+/* =========================================================
+   APPLY EFFECT
+========================================================= */
+
+function applyEffect(id,p){
+
+    switch(id){
+
+        case "bw":
+            grayscale(p.amount);
+            break;
+
+        case "sepia":
+            sepia(p.amount);
+            break;
+
+        case "invert":
+            invert(p.amount);
+            break;
+
+        case "grayscale":
+            grayscale(p.amount);
+            break;
+
+        case "brightness":
+            brightness(p.amount);
+            break;
+
+        case "contrast":
+            contrast(p.amount);
+            break;
+
+        case "saturation":
+            saturation(p.amount);
+            break;
+
+        case "hue":
+            hueRotate(p.amount);
+            break;
+
+        case "exposure":
+            exposure(p.amount);
+            break;
+
+        case "grain":
+            grain(p.amount);
+            break;
+
+        case "noise":
+            noise(p.amount);
+            break;
+
+        case "vignette":
+            vignette(p.amount);
+            break;
+
+        case "pixelate":
+            pixelate(p.amount);
+            break;
+
+        case "threshold":
+            threshold(p.amount);
+            break;
+
+        case "posterize":
+            posterize(p.amount);
+            break;
+
+        case "duotone":
+            duotone(
+                p.amount,
+                p.color1,
+                p.color2
+            );
+            break;
+
+        case "rgb":
+            rgbShift(p.amount);
+            break;
+
+        case "glitch":
+            glitch(p.amount);
+            break;
+
+        case "vhs":
+            vhs(p.amount);
+            break;
+
+        case "crt":
+            crt(p.amount);
+            break;
+
+        case "halftone":
+            halftone(p.amount);
+            break;
+
+        case "emboss":
+            emboss(p.amount);
+            break;
+
+        case "edges":
+            edgeDetect(p.amount);
+            break;
+
+        case "blur":
+            blur(p.amount);
+            break;
+
+        case "sharpen":
+            sharpen(p.amount);
+            break;
+
+    }
+
+}
+
+
+/* =========================================================
+   IMAGE DATA HELPERS
+========================================================= */
+
+function getData(){
+
+    return ctx.getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+}
+
+function putData(data){
+
+    ctx.putImageData(
+        data,
+        0,
+        0
+    );
+
+}
+
+
+/* =========================================================
+   BLACK & WHITE / GRAYSCALE
+========================================================= */
+
+function grayscale(amount){
+
+    const d =
+        getData();
+
+    const a =
+        amount / 100;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const r=d.data[i];
+
+        const g=d.data[i+1];
+
+        const b=d.data[i+2];
+
+        const gray =
+            .299*r +
+            .587*g +
+            .114*b;
+
+        d.data[i] =
+            r+(gray-r)*a;
+
+        d.data[i+1] =
+            g+(gray-g)*a;
+
+        d.data[i+2] =
+            b+(gray-b)*a;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   SEPIA
+========================================================= */
+
+function sepia(amount){
+
+    const d=getData();
+
+    const a=amount/100;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const r=d.data[i];
+
+        const g=d.data[i+1];
+
+        const b=d.data[i+2];
+
+        const nr =
+            r*.393 +
+            g*.769 +
+            b*.189;
+
+        const ng =
+            r*.349 +
+            g*.686 +
+            b*.168;
+
+        const nb =
+            r*.272 +
+            g*.534 +
+            b*.131;
+
+        d.data[i] =
+            r+(nr-r)*a;
+
+        d.data[i+1] =
+            g+(ng-g)*a;
+
+        d.data[i+2] =
+            b+(nb-b)*a;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   INVERT
+========================================================= */
+
+function invert(amount){
+
+    const d=getData();
+
+    const a=amount/100;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] =
+            d.data[i] +
+            (255-d.data[i]-d.data[i])*a;
+
+        d.data[i+1] =
+            d.data[i+1] +
+            (255-d.data[i+1]-d.data[i+1])*a;
+
+        d.data[i+2] =
+            d.data[i+2] +
+            (255-d.data[i+2]-d.data[i+2])*a;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   BRIGHTNESS
+========================================================= */
+
+function brightness(amount){
+
+    const d=getData();
+
+    const factor =
+        amount / 100;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] *= factor;
+
+        d.data[i+1] *= factor;
+
+        d.data[i+2] *= factor;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   CONTRAST
+========================================================= */
+
+function contrast(amount){
+
+    const d=getData();
+
+    const factor =
+        (amount/100);
+
+    const intercept =
+        128*(1-factor);
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] =
+            d.data[i]*factor +
+            intercept;
+
+        d.data[i+1] =
+            d.data[i+1]*factor +
+            intercept;
+
+        d.data[i+2] =
+            d.data[i+2]*factor +
+            intercept;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   SATURATION
+========================================================= */
+
+function saturation(amount){
+
+    const d=getData();
+
+    const s =
+        amount/100;
+
+    const lumR=.3086;
+
+    const lumG=.6094;
+
+    const lumB=.0820;
+
+    const ir=(1-s)*lumR;
+
+    const ig=(1-s)*lumG;
+
+    const ib=(1-s)*lumB;
+
+    const rr=ir+s;
+
+    const rg=ir;
+
+    const rb=ir;
+
+    const gr=ig;
+
+    const gg=ig+s;
+
+    const gb=ig;
+
+    const br=ib;
+
+    const bg=ib;
+
+    const bb=ib+s;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const r=d.data[i];
+
+        const g=d.data[i+1];
+
+        const b=d.data[i+2];
+
+        d.data[i] =
+            r*rr+g*rg+b*rb;
+
+        d.data[i+1] =
+            r*gr+g*gg+b*gb;
+
+        d.data[i+2] =
+            r*br+g*bg+b*bb;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   HUE ROTATION
+========================================================= */
+
+function hueRotate(degrees){
+
+    const d=getData();
+
+    const rad =
+        degrees*Math.PI/180;
+
+    const cos=Math.cos(rad);
+
+    const sin=Math.sin(rad);
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const r=d.data[i];
+
+        const g=d.data[i+1];
+
+        const b=d.data[i+2];
+
+        d.data[i] =
+            (.213+.787*cos-.213*sin)*r+
+            (.715-.715*cos-.715*sin)*g+
+            (.072-.072*cos+.928*sin)*b;
+
+        d.data[i+1] =
+            (.213-.213*cos+.143*sin)*r+
+            (.715+.285*cos+.140*sin)*g+
+            (.072-.072*cos-.283*sin)*b;
+
+        d.data[i+2] =
+            (.213-.213*cos-.787*sin)*r+
+            (.715-.715*cos+.715*sin)*g+
+            (.072+.928*cos+.072*sin)*b;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   EXPOSURE
+========================================================= */
+
+function exposure(amount){
+
+    const d=getData();
+
+    const factor =
+        Math.pow(2,amount/100*2);
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] *= factor;
+
+        d.data[i+1] *= factor;
+
+        d.data[i+2] *= factor;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   FILM GRAIN
+========================================================= */
+
+function grain(amount){
+
+    const d=getData();
+
+    const strength =
+        amount*1.3;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const n =
+            (Math.random()-.5)*strength;
+
+        d.data[i] += n;
+
+        d.data[i+1] += n;
+
+        d.data[i+2] += n;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   NOISE
+========================================================= */
+
+function noise(amount){
+
+    const d=getData();
+
+    const strength =
+        amount*2;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] +=
+            (Math.random()-.5)*strength;
+
+        d.data[i+1] +=
+            (Math.random()-.5)*strength;
+
+        d.data[i+2] +=
+            (Math.random()-.5)*strength;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   VIGNETTE
+========================================================= */
+
+function vignette(amount){
+
+    const d=getData();
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const cx=w/2;
+
+    const cy=h/2;
+
+    const maxDist =
+        Math.sqrt(
+            cx*cx+cy*cy
+        );
+
+    const strength =
+        amount/100;
+
+    for(let y=0;y<h;y++){
+
+        for(let x=0;x<w;x++){
+
+            const index =
+                (y*w+x)*4;
+
+            const dx=x-cx;
+
+            const dy=y-cy;
+
+            const dist =
+                Math.sqrt(
+                    dx*dx+dy*dy
+                )/maxDist;
+
+            const factor =
+                1-Math.pow(
+                    dist,
+                    1.8
+                )*strength;
+
+            d.data[index] *= factor;
+
+            d.data[index+1] *= factor;
+
+            d.data[index+2] *= factor;
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   PIXELATE
+========================================================= */
+
+function pixelate(size){
+
+    if(size<=2) return;
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const temp =
+        document.createElement("canvas");
+
+    temp.width=w;
+
+    temp.height=h;
+
+    const tctx =
+        temp.getContext("2d");
+
+    tctx.imageSmoothingEnabled=false;
+
+    tctx.drawImage(
+        canvas,
+        0,
+        0,
+        Math.ceil(w/size),
+        Math.ceil(h/size)
+    );
+
+    ctx.imageSmoothingEnabled=false;
+
+    ctx.clearRect(
+        0,
+        0,
+        w,
+        h
+    );
+
+    ctx.drawImage(
+        temp,
+        0,
+        0,
+        Math.ceil(w/size),
+        Math.ceil(h/size),
+        0,
+        0,
+        w,
+        h
+    );
+
+    ctx.imageSmoothingEnabled=true;
+
+}
+
+
+/* =========================================================
+   THRESHOLD
+========================================================= */
+
+function threshold(level){
+
+    const d=getData();
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const gray =
+            .299*d.data[i]+
+            .587*d.data[i+1]+
+            .114*d.data[i+2];
+
+        const v =
+            gray >= level
+                ? 255
+                : 0;
+
+        d.data[i]=v;
+
+        d.data[i+1]=v;
+
+        d.data[i+2]=v;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   POSTERIZE
+========================================================= */
+
+function posterize(levels){
+
+    const d=getData();
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        d.data[i] =
+            Math.floor(
+                d.data[i]/255*levels
+            ) *
+            255/levels;
+
+        d.data[i+1] =
+            Math.floor(
+                d.data[i+1]/255*levels
+            ) *
+            255/levels;
+
+        d.data[i+2] =
+            Math.floor(
+                d.data[i+2]/255*levels
+            ) *
+            255/levels;
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   DUOTONE
+========================================================= */
+
+function duotone(amount,c1,c2){
+
+    const d=getData();
+
+    const color1 =
+        hexRGB(c1);
+
+    const color2 =
+        hexRGB(c2);
+
+    const a=amount/100;
+
+    for(let i=0;i<d.data.length;i+=4){
+
+        const lum =
+            (
+                .299*d.data[i]+
+                .587*d.data[i+1]+
+                .114*d.data[i+2]
+            )/255;
+
+        const r =
+            color1.r+
+            (color2.r-color1.r)*lum;
+
+        const g =
+            color1.g+
+            (color2.g-color1.g)*lum;
+
+        const b =
+            color1.b+
+            (color2.b-color1.b)*lum;
+
+        d.data[i] =
+            d.data[i]+
+            (r-d.data[i])*a;
+
+        d.data[i+1] =
+            d.data[i+1]+
+            (g-d.data[i+1])*a;
+
+        d.data[i+2] =
+            d.data[i+2]+
+            (b-d.data[i+2])*a;
+
+    }
+
+    putData(d);
+
+}
+
+
+function hexRGB(hex){
+
+    return {
+
+        r:parseInt(
+            hex.slice(1,3),
+            16
+        ),
+
+        g:parseInt(
+            hex.slice(3,5),
+            16
+        ),
+
+        b:parseInt(
+            hex.slice(5,7),
+            16
+        )
+
+    };
+
+}
+
+
+/* =========================================================
+   RGB SHIFT
+========================================================= */
+
+function rgbShift(amount){
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const original =
+        ctx.getImageData(
+            0,
+            0,
+            w,
+            h
+        );
+
+    const output =
+        ctx.createImageData(
+            w,
+            h
+        );
+
+    const d=original.data;
+
+    const o=output.data;
+
+    const shift=Math.round(amount);
+
+    for(let y=0;y<h;y++){
+
+        for(let x=0;x<w;x++){
+
+            const i=(y*w+x)*4;
+
+            const xr =
+                Math.min(
+                    w-1,
+                    Math.max(
+                        0,
+                        x+shift
+                    )
+                );
+
+            const xb =
+                Math.min(
+                    w-1,
+                    Math.max(
+                        0,
+                        x-shift
+                    )
+                );
+
+            const ir =
+                (y*w+xr)*4;
+
+            const ib =
+                (y*w+xb)*4;
+
+            o[i]=d[ir];
+
+            o[i+1]=d[i+1];
+
+            o[i+2]=d[ib+2];
+
+            o[i+3]=d[i+3];
+
+        }
+
+    }
+
+    putData(output);
+
+}
+
+
+/* =========================================================
+   GLITCH
+========================================================= */
+
+function glitch(amount){
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const source =
+        ctx.getImageData(
+            0,
+            0,
+            w,
+            h
+        );
+
+    const output =
+        new ImageData(
+            new Uint8ClampedArray(
+                source.data
+            ),
+            w,
+            h
+        );
+
+    const maxShift =
+        Math.max(
+            1,
+            Math.floor(
+                w*amount/100*.08
+            )
+        );
+
+    for(let y=0;y<h;y++){
+
+        if(Math.random()<amount/100*.12){
+
+            const shift =
+                Math.floor(
+                    (Math.random()-.5)*
+                    maxShift*2
+                );
+
+            for(let x=0;x<w;x++){
+
+                const sx =
+                    Math.min(
+                        w-1,
+                        Math.max(
+                            0,
+                            x+shift
+                        )
+                    );
+
+                const a =
+                    (y*w+x)*4;
+
+                const b =
+                    (y*w+sx)*4;
+
+                output.data[a]=
+                    source.data[b];
+
+                output.data[a+1]=
+                    source.data[b+1];
+
+                output.data[a+2]=
+                    source.data[b+2];
+
+            }
+
+        }
+
+    }
+
+    putData(output);
+
+}
+
+
+/* =========================================================
+   VHS
+========================================================= */
+
+function vhs(amount){
+
+    const d=getData();
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const strength =
+        amount/100;
+
+    for(let y=0;y<h;y++){
+
+        const wave =
+            Math.sin(y*.08)*5*strength;
+
+        for(let x=0;x<w;x++){
+
+            const i=(y*w+x)*4;
+
+            if(
+                Math.random() <
+                .0008*amount
+            ){
+
+                d.data[i]=255;
+
+                d.data[i+1]=255;
+
+                d.data[i+2]=255;
+
+            }
+
+            if(
+                Math.random() <
+                .0008*amount
+            ){
+
+                d.data[i]=0;
+
+                d.data[i+1]=0;
+
+                d.data[i+2]=0;
+
+            }
+
+            if(
+                x+Math.round(wave)>=0 &&
+                x+Math.round(wave)<w
+            ){
+
+                const j =
+                    (
+                        y*w+
+                        x+
+                        Math.round(wave)
+                    )*4;
+
+                d.data[i]=
+                    d.data[j]*.96+
+                    d.data[i]*.04;
+
+            }
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   CRT
+========================================================= */
+
+function crt(amount){
+
+    const d=getData();
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const strength =
+        amount/100;
+
+    for(let y=0;y<h;y++){
+
+        if(y%2===0){
+
+            for(let x=0;x<w;x++){
+
+                const i=(y*w+x)*4;
+
+                d.data[i] *=
+                    1-strength*.35;
+
+                d.data[i+1] *=
+                    1-strength*.35;
+
+                d.data[i+2] *=
+                    1-strength*.35;
+
+            }
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   HALFTONE
+========================================================= */
+
+function halftone(size){
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const source =
+        ctx.getImageData(
+            0,
+            0,
+            w,
+            h
+        );
+
+    ctx.fillStyle="#fff";
+
+    ctx.fillRect(
+        0,
+        0,
+        w,
+        h
+    );
+
+    const cell =
+        Math.max(
+            2,
+            Math.round(size)
+        );
+
+    for(let y=0;y<h;y+=cell){
+
+        for(let x=0;x<w;x+=cell){
+
+            let total=0;
+
+            let count=0;
+
+            for(
+                let yy=y;
+                yy<Math.min(y+cell,h);
+                yy++
+            ){
+
+                for(
+                    let xx=x;
+                    xx<Math.min(x+cell,w);
+                    xx++
+                ){
+
+                    const i =
+                        (yy*w+xx)*4;
+
+                    total +=
+                        .299*source.data[i]+
+                        .587*source.data[i+1]+
+                        .114*source.data[i+2];
+
+                    count++;
+
+                }
+
+            }
+
+            const brightness =
+                total/count;
+
+            const radius =
+                (1-brightness/255)*
+                cell/2;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                x+cell/2,
+                y+cell/2,
+                radius,
+                0,
+                Math.PI*2
+            );
+
+            ctx.fillStyle="#000";
+
+            ctx.fill();
+
+        }
+
+    }
+
+}
+
+
+/* =========================================================
+   EMBOSS
+========================================================= */
+
+function emboss(amount){
+
+    const d=getData();
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const source =
+        new Uint8ClampedArray(
+            d.data
+        );
+
+    const strength =
+        amount/100;
+
+    for(let y=1;y<h-1;y++){
+
+        for(let x=1;x<w-1;x++){
+
+            const i=(y*w+x)*4;
+
+            const a=
+                ((y-1)*w+(x-1))*4;
+
+            const b=
+                ((y+1)*w+(x+1))*4;
+
+            const r =
+                128+
+                (source[b]-source[a])*
+                strength;
+
+            const g =
+                128+
+                (source[b+1]-source[a+1])*
+                strength;
+
+            const bl =
+                128+
+                (source[b+2]-source[a+2])*
+                strength;
+
+            d.data[i]=r;
+
+            d.data[i+1]=g;
+
+            d.data[i+2]=bl;
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   EDGE DETECT
+========================================================= */
+
+function edgeDetect(amount){
+
+    const d=getData();
+
+    const source =
+        new Uint8ClampedArray(
+            d.data
+        );
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const a=amount/100;
+
+    for(let y=1;y<h-1;y++){
+
+        for(let x=1;x<w-1;x++){
+
+            const i=(y*w+x)*4;
+
+            const left=
+                ((y*w+x-1)*4);
+
+            const right=
+                ((y*w+x+1)*4);
+
+            const up=
+                (((y-1)*w+x)*4);
+
+            const down=
+                (((y+1)*w+x)*4);
+
+            const gx =
+                (
+                    Math.abs(
+                        source[right]-
+                        source[left]
+                    )
+                );
+
+            const gy =
+                (
+                    Math.abs(
+                        source[down]-
+                        source[up]
+                    )
+                );
+
+            const edge =
+                Math.min(
+                    255,
+                    (gx+gy)*a
+                );
+
+            d.data[i]=edge;
+
+            d.data[i+1]=edge;
+
+            d.data[i+2]=edge;
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   BLUR
+========================================================= */
+
+function blur(amount){
+
+    if(amount<=0) return;
+
+    ctx.save();
+
+    const temp =
+        document.createElement("canvas");
+
+    temp.width=canvas.width;
+
+    temp.height=canvas.height;
+
+    const tctx =
+        temp.getContext("2d");
+
+    tctx.filter =
+        `blur(${amount}px)`;
+
+    tctx.drawImage(
+        canvas,
+        0,
+        0
+    );
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.drawImage(
+        temp,
+        0,
+        0
+    );
+
+    ctx.restore();
+
+}
+
+
+/* =========================================================
+   SHARPEN
+========================================================= */
+
+function sharpen(amount){
+
+    const d=getData();
+
+    const source =
+        new Uint8ClampedArray(
+            d.data
+        );
+
+    const w=canvas.width;
+
+    const h=canvas.height;
+
+    const a=amount/100;
+
+    for(let y=1;y<h-1;y++){
+
+        for(let x=1;x<w-1;x++){
+
+            const i=(y*w+x)*4;
+
+            for(let c=0;c<3;c++){
+
+                const center =
+                    source[i+c];
+
+                const up =
+                    source[((y-1)*w+x)*4+c];
+
+                const down =
+                    source[((y+1)*w+x)*4+c];
+
+                const left =
+                    source[(y*w+x-1)*4+c];
+
+                const right =
+                    source[(y*w+x+1)*4+c];
+
+                const value =
+                    center*(
+                        1+4*a
+                    ) -
+                    (up+down+left+right)*a;
+
+                d.data[i+c]=
+                    Math.max(
+                        0,
+                        Math.min(
+                            255,
+                            value
+                        )
+                    );
+
+            }
+
+        }
+
+    }
+
+    putData(d);
+
+}
+
+
+/* =========================================================
+   ZOOM
+========================================================= */
+
+function applyZoom(){
+
+    canvas.style.transform =
+        `scale(${currentZoom})`;
+
+}
+
+document
+.getElementById("zoomIn")
+.addEventListener(
+    "click",
+    ()=>{
+        currentZoom =
+            Math.min(
+                3,
+                currentZoom+.25
+            );
+
+        applyZoom();
+    }
+);
+
+document
+.getElementById("zoomOut")
+.addEventListener(
+    "click",
+    ()=>{
+        currentZoom =
+            Math.max(
+                .25,
+                currentZoom-.25
+            );
+
+        applyZoom();
+    }
+);
+
+document
+.getElementById("zoomReset")
+.addEventListener(
+    "click",
+    ()=>{
+        currentZoom=1;
+
+        applyZoom();
+    }
+);
+
+
+/* =========================================================
+   RESET
+========================================================= */
+
+document
+.getElementById("resetBtn")
+.addEventListener(
+    "click",
+    ()=>{
+
+        effects=[];
+
+        currentZoom=1;
+
+        renderControls();
+
+        updateSelectedRows();
+
+        applyZoom();
+
+        render();
+
+    }
+);
+
+
+/* =========================================================
+   FULLSCREEN
+========================================================= */
+
+document
+.getElementById("fullscreenBtn")
+.addEventListener(
+    "click",
+    async()=>{
+
+        const area =
+            document.getElementById(
+                "canvasArea"
+            );
+
+        if(!document.fullscreenElement){
+
+            await area.requestFullscreen();
+
+        }else{
+
+            await document.exitFullscreen();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   VIDEO PLAY
+========================================================= */
+
+const playBtn =
+    document.getElementById("playBtn");
+
+playBtn.addEventListener(
+    "click",
+    ()=>{
+
+        if(mediaType!=="video") return;
+
+        if(video.paused){
+
+            video.play();
+
+            playBtn.textContent="❚❚";
+
+        }else{
+
+            video.pause();
+
+            playBtn.textContent="▶";
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   TIMELINE
+========================================================= */
+
+function updateTimeline(){
+
+    if(
+        mediaType !== "video" ||
+        !video.duration
+    ) return;
+
+    const current =
+        video.currentTime;
+
+    const duration =
+        video.duration;
+
+    const percent =
+        current/duration*100;
+
+    timelineProgress.style.width =
+        percent+"%";
+
+    timelineTime.textContent =
+        `${formatTime(current)} / ${formatTime(duration)}`;
+
+}
+
+
+function formatTime(seconds){
+
+    if(!isFinite(seconds))
+        return "00:00";
+
+    const m =
+        Math.floor(seconds/60)
+        .toString()
+        .padStart(2,"0");
+
+    const s =
+        Math.floor(seconds%60)
+        .toString()
+        .padStart(2,"0");
+
+    return `${m}:${s}`;
+
+}
+
+
+/* click timeline */
+
+document
+.querySelector(".timeline-track")
+.addEventListener(
+    "click",
+    e=>{
+
+        if(
+            mediaType!=="video" ||
+            !video.duration
+        ) return;
+
+        const rect =
+            e.currentTarget
+            .getBoundingClientRect();
+
+        const percent =
+            (
+                e.clientX-
+                rect.left
+            )/rect.width;
+
+        video.currentTime =
+            percent*
+            video.duration;
+
+    }
+);
+
+
+/* =========================================================
+   EXPORT MODAL
+========================================================= */
+
+const exportModal =
+    document.getElementById(
+        "exportModal"
+    );
+
+document
+.getElementById("exportBtn")
+.addEventListener(
+    "click",
+    ()=>{
+
+        if(!sourceReady){
+
+            alert(
+                "Upload an image or video first."
+            );
+
+            return;
+
+        }
+
+        exportModal.classList.add(
+            "show"
+        );
+
+    }
+);
+
+
+document
+.getElementById("closeModal")
+.addEventListener(
+    "click",
+    ()=>{
+        exportModal.classList.remove(
+            "show"
+        );
+    }
+);
+
+
+/* =========================================================
+   PNG EXPORT
+========================================================= */
+
+document
+.getElementById("exportPNG")
+.addEventListener(
+    "click",
+    ()=>{
+
+        if(!sourceReady) return;
+
+        render();
+
+        const link =
+            document.createElement("a");
+
+        link.download =
+            "pixelfx-creation.png";
+
+        link.href =
+            canvas.toDataURL(
+                "image/png"
+            );
+
+        link.click();
+
+        exportModal.classList.remove(
+            "show"
+        );
+
+    }
+);
+
+
+/* =========================================================
+   VIDEO EXPORT
+========================================================= */
+
+document
+.getElementById("exportVideo")
+.addEventListener(
+    "click",
+    async()=>{
+
+        if(!sourceReady){
+
+            alert(
+                "Upload media first."
+            );
+
+            return;
+
+        }
+
+        if(
+            !canvas.captureStream ||
+            !window.MediaRecorder
+        ){
+
+            alert(
+                "Video export is not supported by this browser."
+            );
+
+            return;
+
+        }
+
+        if(mediaType==="video"){
+
+            await exportVideo();
+
+        }
+
+        else{
+
+            await exportImageAnimation();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   VIDEO RECORDING
+========================================================= */
+
+async function exportVideo(){
+
+    video.pause();
+
+    video.currentTime=0;
+
+    render();
+
+    const stream =
+        canvas.captureStream(30);
+
+    const recorder =
+        new MediaRecorder(
+            stream,
+            {
+                mimeType:
+                    "video/webm;codecs=vp9"
+            }
+        );
+
+    const chunks=[];
+
+    recorder.ondataavailable =
+        e=>{
+
+            if(e.data.size>0)
+                chunks.push(e.data);
+
+        };
+
+    const finished =
+        new Promise(resolve=>{
+
+            recorder.onstop =
+                resolve;
+
+        });
+
+    recorder.start();
+
+    video.play();
+
+    const start =
+        performance.now();
+
+    function recordFrame(){
+
+        render();
+
+        if(
+            video.ended ||
+            performance.now()-start >
+            Math.min(
+                video.duration*1000,
+                15000
+            )
+        ){
+
+            recorder.stop();
+
+            video.pause();
+
+            return;
+
+        }
+
+        requestAnimationFrame(
+            recordFrame
+        );
+
+    }
+
+    recordFrame();
+
+    await finished;
+
+    const blob =
+        new Blob(
+            chunks,
+            {
+                type:"video/webm"
+            }
+        );
+
+    downloadBlob(
+        blob,
+        "pixelfx-video.webm"
+    );
+
+    exportModal.classList.remove(
+        "show"
+    );
+
+}
+
+
+/* =========================================================
+   ANIMATED IMAGE EXPORT
+========================================================= */
+
+async function exportImageAnimation(){
+
+    const stream =
+        canvas.captureStream(30);
+
+    const recorder =
+        new MediaRecorder(
+            stream,
+            {
+                mimeType:
+                    "video/webm;codecs=vp9"
+            }
+        );
+
+    const chunks=[];
+
+    recorder.ondataavailable =
+        e=>{
+            if(e.data.size)
+                chunks.push(e.data);
+        };
+
+    const finished =
+        new Promise(resolve=>{
+            recorder.onstop=resolve;
+        });
+
+    recorder.start();
+
+    const start =
+        performance.now();
+
+    function animate(){
+
+        render();
+
+        if(
+            performance.now()-start >
+            5000
+        ){
+
+            recorder.stop();
+
+            return;
+
+        }
+
+        requestAnimationFrame(
+            animate
+        );
+
+    }
+
+    animate();
+
+    await finished;
+
+    const blob =
+        new Blob(
+            chunks,
+            {
+                type:"video/webm"
+            }
+        );
+
+    downloadBlob(
+        blob,
+        "pixelfx-animation.webm"
+    );
+
+    exportModal.classList.remove(
+        "show"
+    );
+
+}
+
+
+/* =========================================================
+   DOWNLOAD BLOB
+========================================================= */
+
+function downloadBlob(blob,name){
+
+    const url =
+        URL.createObjectURL(blob);
+
+    const a =
+        document.createElement("a");
+
+    a.href=url;
+
+    a.download=name;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    a.remove();
+
+    setTimeout(
+        ()=>{
+            URL.revokeObjectURL(url);
+        },
+        1000
+    );
+
+}
+
+
+/* =========================================================
+   PRESETS
+========================================================= */
+
+document
+.querySelectorAll(".preset")
+.forEach(button=>{
+
+    button.addEventListener(
+        "click",
+        ()=>{
+
+            loadPreset(
+                button.dataset.preset
+            );
+
+        }
+    );
+
+});
+
+
+function loadPreset(name){
+
+    effects=[];
+
+    if(name==="film"){
+
+        addEffect("sepia");
+
+        effects[0].values.amount=35;
+
+        addEffect("grain");
+
+        effects[1].values.amount=35;
+
+        addEffect("vignette");
+
+        effects[2].values.amount=40;
+
+    }
+
+
+    if(name==="vhs"){
+
+        addEffect("vhs");
+
+        effects[0].values.amount=70;
+
+        addEffect("rgb");
+
+        effects[1].values.amount=8;
+
+        addEffect("noise");
+
+        effects[2].values.amount=15;
+
+    }
+
+
+    if(name==="mono"){
+
+        addEffect("grayscale");
+
+        effects[0].values.amount=100;
+
+        addEffect("contrast");
+
+        effects[1].values.amount=125;
+
+    }
+
+
+    if(name==="glitch"){
+
+        addEffect("glitch");
+
+        effects[0].values.amount=70;
+
+        addEffect("rgb");
+
+        effects[1].values.amount=15;
+
+    }
+
+
+    if(name==="retro"){
+
+        addEffect("sepia");
+
+        effects[0].values.amount=45;
+
+        addEffect("posterize");
+
+        effects[1].values.amount=7;
+
+        addEffect("grain");
+
+        effects[2].values.amount=30;
+
+        addEffect("vignette");
+
+        effects[3].values.amount=45;
+
+    }
+
+
+    if(name==="dream"){
+
+        addEffect("blur");
+
+        effects[0].values.amount=2;
+
+        addEffect("saturation");
+
+        effects[1].values.amount=125;
+
+        addEffect("vignette");
+
+        effects[2].values.amount=20;
+
+    }
+
+    renderControls();
+
+    updateSelectedRows();
+
+    render();
+
+}
+
+
+/* =========================================================
+   KEYBOARD SHORTCUTS
+========================================================= */
+
+document.addEventListener(
+    "keydown",
+    e=>{
+
+        if(
+            e.key==="Escape" &&
+            exportModal.classList.contains(
+                "show"
+            )
+        ){
+
+            exportModal.classList.remove(
+                "show"
+            );
+
+        }
+
+        if(
+            e.ctrlKey &&
+            e.key.toLowerCase()==="z"
+        ){
+
+            effects.pop();
+
+            renderControls();
+
+            updateSelectedRows();
+
+            render();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   INITIAL
+========================================================= */
+
+renderControls();
+
+</script>
+
+</body>
+</html>
